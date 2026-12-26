@@ -1,0 +1,31 @@
+name: Copiar acostamentos aprovados
+on:
+  schedule:
+    - cron: "37 7 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/acostamentos.py", ".github/workflows/acostamentos.yml"]
+permissions:
+  contents: write
+  pages: write
+concurrency: acostamentos
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/acostamentos.py
+      - name: Salvar no repositório e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add acostamentos/trechos.json
+          if git diff --cached --quiet; then echo "Nada mudou"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Atualiza os acostamentos aprovados"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
